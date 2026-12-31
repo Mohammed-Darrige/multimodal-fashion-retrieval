@@ -14,9 +14,16 @@ const copy = {
     close: "Close",
     similar: "Find similar",
     hint: "Describe an item in English or drop a photo here.",
+    refine: "Add a detail, e.g. “striped”",
+    photoHint: "Refine this photo in English, or choose a colour.",
+    remove: "Remove photo",
+    colour: "Any colour",
+    reveal: "Show nearest items anyway",
+    outside: "No close match in this collection.",
+    noColour: "No other match in this colour. Try another colour.",
     loading: "Searching… The first search may take a moment.",
     about:
-      "Search in English by item, colour or style. Or choose a JPG, PNG or WebP photo up to 5 MB. Photos are sent to this search server. Open any result to look for similar pieces. Results are ranked by similarity, not availability.",
+      "Search in English by item, colour or style. Or choose a JPG, PNG or WebP photo up to 5 MB. Photos are sent to this search server. With a photo attached, type a detail like “striped” and search again. The colour filter keeps the closest product type. Open any result to find similar pieces. Results are ranked by similarity, not availability.",
     drop: "Drop a photo to search",
     invalid: "Choose a JPG, PNG or WebP image up to 5 MB.",
     weak: "No close match. These are the nearest items in the collection.",
@@ -39,9 +46,16 @@ const copy = {
     close: "Kapat",
     similar: "Benzerlerini bul",
     hint: "Ürünü İngilizce tarif et veya buraya fotoğraf bırak.",
+    refine: "Detay ekle: “striped”",
+    photoHint: "İngilizce bir detay ekle veya renk seç.",
+    remove: "Fotoğrafı kaldır",
+    colour: "Tüm renkler",
+    reveal: "Yine de en yakın ürünleri göster",
+    outside: "Katalogda yakın bir eşleşme yok.",
+    noColour: "Bu renkte başka eşleşme yok. Farklı bir renk dene.",
     loading: "Aranıyor… İlk arama biraz sürebilir.",
     about:
-      "Ürünü, rengini veya tarzını İngilizce yaz. İstersen 5 MB’a kadar JPG, PNG veya WebP fotoğraf seç. Fotoğraf arama sunucusuna gönderilir. Bir sonucu açarak benzerlerini bulabilirsin. Sıralama stok durumuna değil, benzerliğe göre yapılır.",
+      "Ürünü, rengini veya tarzını İngilizce yaz. İstersen 5 MB’a kadar JPG, PNG veya WebP fotoğraf seç. Fotoğraf arama sunucusuna gönderilir. Fotoğraf seçiliyken “striped” gibi bir detay yazıp yeniden ara. Renk filtresi en yakın ürün türünü korur. Bir sonucu açarak benzerlerini bulabilirsin. Sıralama stok durumuna değil, benzerliğe göre yapılır.",
     drop: "Aramak için fotoğrafı bırak",
     invalid: "En fazla 5 MB boyutunda JPG, PNG veya WebP seç.",
     weak: "Yakın bir eşleşme yok. Katalogdaki en benzer ürünleri gösteriyoruz.",
@@ -61,6 +75,12 @@ const examples = [
 let lang = localStorage.getItem("language") === "tr" ? "tr" : "en";
 let request,
   preview,
+  attachment,
+  sourceId,
+  lastText = "",
+  available = [],
+  selected = "",
+  gated = false,
   items = null,
   message = "hint",
   demo = false;
@@ -91,7 +111,18 @@ function paint() {
   for (const key of ["help", "lang", "reset", "similar", "drop"])
     $(key).textContent = t(key);
   $("headline").innerHTML = t("heading");
-  $("query").placeholder = t("placeholder");
+  $("query").placeholder = t(preview ? "refine" : "placeholder");
+  $("removePhoto").title = t("remove");
+  $("removePhoto").setAttribute("aria-label", t("remove"));
+  $("reveal").hidden = !gated;
+  $("reveal").textContent = t("reveal");
+  $("colour").hidden = gated || !available.length;
+  $("colour").setAttribute("aria-label", t("colour"));
+  $("colour").replaceChildren(
+    new Option(t("colour"), ""),
+    ...available.map((name) => new Option(name, name)),
+  );
+  $("colour").value = selected;
   $("query").setAttribute("aria-label", t("hint"));
   $("close").setAttribute("aria-label", t("close"));
   for (const [id, key] of [
@@ -107,8 +138,10 @@ function paint() {
   $("heading").textContent = t(
     items === null ? "examples" : preview ? "image" : "results",
   );
+  $("heading").hidden = gated || message === "loading";
   notice(message);
   $("grid").replaceChildren();
+  if (gated) return;
   if (items === null) {
     for (const [name, en, tr, bg] of examples) {
       tile(lang === "tr" ? tr : en, `/illustrations/${name}.png`, bg, () =>
@@ -137,11 +170,12 @@ function showDialog(item) {
 function setPhoto(file) {
   if (preview) URL.revokeObjectURL(preview);
   preview = file ? URL.createObjectURL(file) : null;
-  $("preview").hidden = !preview;
+  attachment = file;
+  $("removePhoto").hidden = !preview;
   if (preview) $("preview").src = preview;
   else $("preview").removeAttribute("src");
 }
-async function search(text, file, source) {
+async function search(text, file, source, colour = "", excluded = null) {
   if (
     file &&
     (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -153,8 +187,13 @@ async function search(text, file, source) {
   const { signal } = request;
   items = [];
   message = "loading";
+  gated = false;
+  selected = colour;
+  available = [];
+  sourceId = source?.id ?? excluded;
+  lastText = text;
+  setPhoto(file);
   paint();
-  $("heading").textContent = "";
   $("query").value = text;
   window.scrollTo(0, 0);
   try {
@@ -162,16 +201,19 @@ async function search(text, file, source) {
       const image = await fetch(source.image_url, { signal });
       if (!image.ok) throw Error();
       file = await image.blob();
+      if (signal.aborted) return;
+      setPhoto(file);
     }
-    setPhoto(file);
     const options = { method: "POST", signal };
     if (file) {
       options.body = new FormData();
       options.body.append("file", file, "query");
-      options.body.append("top_k", source ? "11" : "10");
+      options.body.append("top_k", sourceId ? "11" : "10");
+      if (text) options.body.append("query", text);
+      if (colour) options.body.append("colour", colour);
     } else {
       options.headers = { "Content-Type": "application/json" };
-      options.body = JSON.stringify({ query: text, top_k: 10 });
+      options.body = JSON.stringify({ query: text, top_k: 10, colour });
     }
     const res = await fetch(
       "/api/search/" + (file ? "image" : "text"),
@@ -187,14 +229,25 @@ async function search(text, file, source) {
       );
     const data = await res.json();
     if (signal.aborted) return;
-    items = data.results
-      .filter((item) => !source || item.id !== source.id)
-      .slice(0, 10);
+    available = data.available_colours ?? [];
+    selected = data.colour || "";
+    if (text && !data.query && selected && file) {
+      lastText = "";
+      if ($("query").value === text) $("query").value = "";
+    }
+    items = data.results.filter((item) => item.id !== sourceId).slice(0, 10);
+    gated = items.length > 0 && data.ood_status === "hard_warning";
     message = !items.length
-      ? "empty"
-      : data.ood_status && data.ood_status !== "ok"
-        ? "weak"
-        : "";
+      ? selected
+        ? "noColour"
+        : "empty"
+      : gated
+        ? "outside"
+        : data.ood_status === "soft_warning"
+          ? "weak"
+          : file
+            ? "photoHint"
+            : "";
     paint();
   } catch (err) {
     if (!signal.aborted) notice("error");
@@ -208,6 +261,10 @@ $("lang").onclick = () => {
 $("home").onclick = $("reset").onclick = () => {
   request?.abort();
   items = null;
+  available = [];
+  gated = false;
+  lastText = selected = "";
+  sourceId = null;
   setPhoto(null);
   $("query").value = "";
   message = "hint";
@@ -217,14 +274,31 @@ $("home").onclick = $("reset").onclick = () => {
 $("form").onsubmit = (e) => {
   e.preventDefault();
   const text = $("query").value.trim();
-  if (text) search(text);
+  if (attachment || text)
+    search(text, attachment, null, text === lastText ? selected : "", sourceId);
   else $("query").focus();
 };
+$("reveal").onclick = () => {
+  gated = false;
+  message = "weak";
+  paint();
+};
+$("colour").onchange = () =>
+  search(lastText, attachment, null, $("colour").value, sourceId);
+$("removePhoto").onclick = () => {
+  const text = $("query").value;
+  $("reset").click();
+  $("query").value = text;
+};
+function upload(file) {
+  const text = $("query").value.trim();
+  search(text === lastText ? "" : text, file);
+}
 $("help").onclick = () => showDialog();
 $("close").onclick = () => $("modal").close();
 $("photo").onclick = () => $("file").click();
 $("file").onchange = (e) => {
-  if (e.target.files.length) search("", e.target.files[0]);
+  if (e.target.files.length) upload(e.target.files[0]);
   e.target.value = "";
 };
 window.ondragover = (e) => {
@@ -237,7 +311,7 @@ window.ondragleave = (e) => {
 window.ondrop = (e) => {
   e.preventDefault();
   $("drop").hidden = true;
-  if (e.dataTransfer.files.length) search("", e.dataTransfer.files[0]);
+  if (e.dataTransfer.files.length) upload(e.dataTransfer.files[0]);
 };
 paint();
 fetch("/api/health")

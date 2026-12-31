@@ -269,6 +269,41 @@
         object-fit: contain;
         background: white;
       }
+      #removePhoto {
+        position: relative;
+        display: flex;
+        margin-left: 4px;
+      }
+      #removePhoto span {
+        display: block;
+        position: absolute;
+        right: -5px;
+        top: -4px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: white;
+        width: 18px;
+        line-height: 18px;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      #colour {
+        font: inherit;
+        font-size: 15px;
+        max-width: 166px;
+        padding: 5px;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+      }
+      #reveal {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
       #preview {
         width: 38px;
         height: 38px;
@@ -296,6 +331,21 @@
         }
       }
       @media (max-width: 650px) {
+        section > .line {
+          flex-wrap: wrap;
+        }
+        .actions {
+          gap: 12px;
+        }
+        #colour {
+          max-width: 134px;
+        }
+        #removePhoto span {
+          display: block;
+        }
+        .compact .intro {
+          text-align: left;
+        }
         header {
           height: 72px;
         }
@@ -384,14 +434,10 @@
       <section class="intro">
         <h1 id="headline"></h1>
         <form class="search" id="form">
-          <img id="preview" alt="" hidden />
-          <input
-            id="query"
-            type="search"
-            maxlength="100"
-            autocomplete="off"
-            required
-          />
+          <button type="button" id="removePhoto" hidden>
+            <img id="preview" alt="" /><span aria-hidden="true">×</span>
+          </button>
+          <input id="query" type="search" maxlength="100" autocomplete="off" />
           <input
             id="file"
             type="file"
@@ -414,11 +460,17 @@
           </button>
         </form>
         <p id="notice" role="status"></p>
+        <button id="reveal" hidden></button>
       </section>
       <section>
         <div class="line">
           <h2 id="heading"></h2>
-          <button id="reset" hidden></button>
+          <div class="actions">
+            <select id="colour" hidden>
+              <option value=""></option>
+            </select>
+            <button id="reset" hidden></button>
+          </div>
         </div>
         <div class="grid" id="grid"></div>
       </section>
