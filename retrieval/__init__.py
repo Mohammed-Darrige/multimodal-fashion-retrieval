@@ -1,0 +1,1 @@
+"""Local fashion retrieval."""
