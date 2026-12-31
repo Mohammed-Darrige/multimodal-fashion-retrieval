@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swatch — Fashion search</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --ink: #22251d;
+        --paper: #faf8f0;
+        --red: #bb3420;
+        --rule: #cecbbd;
+        --serif: Georgia, "Times New Roman", serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        margin: 0;
+        font:
+          16px/1.5 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #2558c1;
+        outline-offset: 4px;
+      }
+      button:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      header,
+      main {
+        width: min(90%, 1220px);
+        margin: auto;
+      }
+      header,
+      .line,
+      nav,
+      .brand,
+      #photo,
+      .go,
+      .search,
+      .caption {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      .line,
+      .caption {
+        justify-content: space-between;
+      }
+      header {
+        height: 90px;
+        border-bottom: 1px solid var(--ink);
+      }
+      .brand {
+        gap: 8px;
+        font: bold 37px/1 var(--serif);
+        letter-spacing: -2.3px;
+      }
+      .brand:hover {
+        text-decoration: none;
+      }
+      .brand svg {
+        width: 35px;
+        height: 35px;
+        color: var(--red);
+        stroke-width: 4.8;
+        stroke-linecap: butt;
+      }
+      nav {
+        gap: 26px;
+        font-size: 15px;
+      }
+      #lang {
+        border-left: 1px solid var(--rule);
+        padding-left: 24px;
+        font-weight: 600;
+      }
+      .intro {
+        text-align: center;
+        padding: clamp(52px, 9vh, 112px) 0 clamp(28px, 5vh, 60px);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: normal clamp(48px, 6.5vw, 96px)/1.08 var(--serif);
+        letter-spacing: -0.055em;
+        margin-bottom: 36px;
+      }
+      em {
+        color: var(--red);
+      }
+      .search {
+        background: #fffefa;
+        border: 1.5px solid var(--ink);
+        max-width: 800px;
+        padding: 7px;
+        margin: auto;
+        gap: 8px;
+        border-radius: 6px;
+      }
+      .search:focus-within {
+        box-shadow: 0 0 0 2px var(--ink);
+      }
+      input {
+        min-width: 0;
+        flex: 1;
+        background: transparent;
+        border: 0;
+        padding: 0 14px;
+        font-size: 18px;
+      }
+      input:focus-visible {
+        outline: 0;
+      }
+      #photo,
+      .go {
+        gap: 9px;
+        justify-content: center;
+        font-weight: 600;
+        height: 52px;
+      }
+      #photo {
+        padding: 0 16px;
+        border-left: 1px solid var(--rule);
+        height: 30px;
+      }
+      .go {
+        background: var(--red);
+        border-radius: 3px;
+        color: white;
+        padding: 0 24px;
+      }
+      .go:hover {
+        background: #952713;
+        text-decoration: none;
+      }
+      #notice {
+        font-size: 15px;
+        min-height: 25px;
+        margin-top: 14px;
+        color: #59584f;
+      }
+      #notice.error {
+        color: #a32c19;
+      }
+      .compact .intro {
+        padding: 32px 0 18px;
+      }
+      .compact h1 {
+        display: none;
+      }
+      .line {
+        gap: 12px;
+        padding-bottom: 16px;
+      }
+      .line h2 {
+        font: normal 30px/1.2 var(--serif);
+        letter-spacing: -1px;
+        overflow-wrap: anywhere;
+      }
+      #reset {
+        font-size: 15px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        flex-shrink: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 30px 14px;
+        padding-bottom: 54px;
+      }
+      .grid button {
+        text-align: left;
+        align-self: start;
+      }
+      .frame {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        aspect-ratio: 1/1.08;
+        background: white;
+      }
+      .frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        mix-blend-mode: multiply;
+        transition: transform 0.3s;
+      }
+      .example img {
+        width: 93%;
+        height: auto;
+      }
+      .grid button:hover img {
+        transform: scale(1.06);
+      }
+      .caption {
+        padding: 12px 0 0;
+        gap: 6px;
+        font-size: 16px;
+        line-height: 1.35;
+        font-weight: 500;
+      }
+      .caption svg {
+        width: 18px;
+        height: 18px;
+      }
+      .grid button:hover .caption {
+        color: var(--red);
+      }
+      dialog {
+        max-width: min(92%, 490px);
+        color: var(--ink);
+        background: var(--paper);
+        padding: 30px;
+        border: 1px solid var(--ink);
+      }
+      dialog::backdrop {
+        background: #1c211bbc;
+      }
+      dialog h2 {
+        font: 32px/1.1 var(--serif);
+        letter-spacing: -1px;
+      }
+      dialog p {
+        margin: 16px 0;
+      }
+      #close {
+        font-size: 28px;
+        line-height: 1;
+        padding: 4px;
+      }
+      #detail {
+        width: 100%;
+        max-height: 40vh;
+        object-fit: contain;
+        background: white;
+      }
+      #preview {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+      }
+      #drop {
+        position: fixed;
+        inset: 12px;
+        display: grid;
+        place-items: center;
+        background: #faf8f0f5;
+        border: 3px dashed var(--red);
+        font: 36px var(--serif);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .caption {
+          font-size: 15px;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          height: 72px;
+        }
+        .brand {
+          font-size: 30px;
+        }
+        .brand svg {
+          width: 28px;
+        }
+        nav {
+          gap: 12px;
+          font-size: 14px;
+        }
+        #lang {
+          padding-left: 12px;
+        }
+        .intro {
+          padding: 44px 0 12px;
+        }
+        h1 {
+          font-size: clamp(40px, 9vw, 58px);
+          margin: 0 auto 24px;
+        }
+        .search {
+          gap: 3px;
+          padding: 5px;
+        }
+        input {
+          font-size: 16px;
+          padding: 0 7px;
+        }
+        #photo {
+          padding: 0 10px;
+        }
+        .go {
+          height: 44px;
+          padding: 0 13px;
+        }
+        .search span {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 20px 10px;
+        }
+        .line h2 {
+          font-size: 25px;
+        }
+        .caption {
+          font-size: 14px;
+          padding-top: 8px;
+        }
+        .caption svg {
+          width: 15px;
+        }
+        #notice {
+          font-size: 14px;
+          margin-top: 10px;
+        }
+        .compact .intro {
+          padding: 20px 0 10px;
+        }
+        dialog {
+          padding: 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .frame img {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button class="brand" id="home">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M20 1v38M1 20h38M6.6 6.6l26.8 26.8M6.6 33.4 33.4 6.6M12.7 2.5l14.6 35M2.5 27.3l35-14.6M2.5 12.7l35 14.6M12.7 37.5l14.6-35"
+          /></svg
+        >Swatch
+      </button>
+      <nav><button id="help"></button><button id="lang"></button></nav>
+    </header>
+    <main>
+      <section class="intro">
+        <h1 id="headline"></h1>
+        <form class="search" id="form">
+          <img id="preview" alt="" hidden />
+          <input
+            id="query"
+            type="search"
+            maxlength="100"
+            autocomplete="off"
+            required
+          />
+          <input
+            id="file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+          />
+          <button type="button" id="photo">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"
+              />
+              <circle cx="12" cy="13" r="4" /></svg
+            ><span></span>
+          </button>
+          <button id="submit" class="go">
+            <svg viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" /></svg
+            ><span></span>
+          </button>
+        </form>
+        <p id="notice" role="status"></p>
+      </section>
+      <section>
+        <div class="line">
+          <h2 id="heading"></h2>
+          <button id="reset" hidden></button>
+        </div>
+        <div class="grid" id="grid"></div>
+      </section>
+    </main>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="line">
+        <h2 id="title"></h2>
+        <button id="close">×</button>
+      </div>
+      <img id="detail" alt="" hidden />
+      <p id="description"></p>
+      <button id="similar" class="go"></button>
+    </dialog>
+    <div id="drop" hidden></div>
+    <script src="/assets/search.js"></script>
+  </body>
+</html>
