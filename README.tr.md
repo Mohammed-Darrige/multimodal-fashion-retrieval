@@ -2,7 +2,7 @@
 
 [English](README.md) · [Deney defteri](notebooks/cbir_prod_colab_t4.ipynb) · [Ölçümler](benchmarks/benchmark_summary.json)
 
-Fotoğraf yükleyerek veya İngilizce bir tarif yazarak katalogda benzer ürünleri bul. Sonuçlardan birine tıklayıp **Benzerlerini bul** seçeneğiyle yeni arama yapabilirsin. Arayüzün dili sağ üstten değişir. İki sorgu türü aynı indeksi kullanır; metin ve fotoğrafı tek sorguda birleştirmez.
+Fotoğraf yükleyerek veya İngilizce bir tarif yazarak katalogda benzer ürünleri bul. Sonuçlardan birine tıklayıp **Benzerlerini bul** seçeneğiyle yeni arama yapabilirsin. Arayüzün dili sağ üstten değişir. Fotoğraf seçiliyken İngilizce bir detay yazıp tekrar ara. Örneğin mavi bir ayakkabıya “red sneakers” ekle. Renk menüsünden seçim yaparsan ilk eşleşmenin ürün türü korunur. Metin aramasına dönmek için küçük fotoğrafı kaldır.
 
 ![Arama ekranı ve beş örnek çizim](docs/assets/search.png)
 
@@ -35,6 +35,8 @@ Repoda bulunan **25 özgün çizim** gerçek modelle aranır. Bu küçük katalo
 - 343 İngilizce şablon sorgusunda FashionSigLIP mAP@10 **0,4277**. Gerçek kullanıcı veya Türkçe arama başarısı ölçülmedi.
 - Hibrit model doğrulamada kazanç sağlamadı. INT8 daha hızlıydı ama referans vektörlere benzerlik sınırını karşılamadı. Serviste PyTorch CPU ve FAISS FlatIP kullanılıyor.
 - Benzerlik puanı kesinlik yüzdesi değildir. Gerçek katalogdaki düşük benzerlik uyarısı da ürünün kesinlikle bulunmadığı anlamına gelmez.
+
+Bu skorlar tek girdili aramaya aittir. Fotoğraf + metin için [ayrı bir kullanım kontrolü](docs/reproduction.md#photo-refinement-check) var.
 
 [Ölçüm ayrıntıları ve gerçek kataloğu bağlama](docs/reproduction.md) · [Katkı rehberi](CONTRIBUTING.md)
 
