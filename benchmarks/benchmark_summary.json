@@ -1,0 +1,155 @@
+{
+  "dataset": {
+    "source": "paramaggarwal/fashion-product-images-dataset",
+    "license_note": "Non-commercial academic/portfolio showcase (Myntra-sourced imagery).",
+    "total_items": 12000,
+    "split_counts": {
+      "gallery": 10000,
+      "val": 1000,
+      "test": 1000
+    },
+    "num_classes": 28
+  },
+  "image_to_image_val": {
+    "resnet18": {
+      "coarse_mAP@10": 0.6998726190476191,
+      "fine_mAP@10": 0.1818509194783701,
+      "fine_coverage": 0.974,
+      "graded_NDCG@10": 0.49158865779751,
+      "Recall@1": 0.813,
+      "Recall@5": 0.95
+    },
+    "dinov2_vits14": {
+      "coarse_mAP@10": 0.779677619047619,
+      "fine_mAP@10": 0.1852109000684463,
+      "fine_coverage": 0.974,
+      "graded_NDCG@10": 0.522395426984576,
+      "Recall@1": 0.877,
+      "Recall@5": 0.97
+    },
+    "siglip2": {
+      "coarse_mAP@10": 0.8338089682539682,
+      "fine_mAP@10": 0.24779956446986734,
+      "fine_coverage": 0.974,
+      "graded_NDCG@10": 0.5845018762502096,
+      "Recall@1": 0.913,
+      "Recall@5": 0.976
+    },
+    "fashionsiglip": {
+      "coarse_mAP@10": 0.8256409126984127,
+      "fine_mAP@10": 0.2795932581717758,
+      "fine_coverage": 0.974,
+      "graded_NDCG@10": 0.5987814316755471,
+      "Recall@1": 0.899,
+      "Recall@5": 0.975
+    }
+  },
+  "image_to_image_test": {
+    "resnet18": {
+      "coarse_mAP@10": 0.6898964682539682,
+      "fine_mAP@10": 0.13651746894129915,
+      "fine_coverage": 0.978,
+      "graded_NDCG@10": 0.4549030803490024,
+      "Recall@1": 0.807,
+      "Recall@5": 0.943
+    },
+    "dinov2_vits14": {
+      "coarse_mAP@10": 0.7693540873015874,
+      "fine_mAP@10": 0.13843948963361757,
+      "fine_coverage": 0.978,
+      "graded_NDCG@10": 0.4850224116860081,
+      "Recall@1": 0.863,
+      "Recall@5": 0.963
+    },
+    "siglip2": {
+      "coarse_mAP@10": 0.8146877777777778,
+      "fine_mAP@10": 0.19885443217656676,
+      "fine_coverage": 0.978,
+      "graded_NDCG@10": 0.5497260444358005,
+      "Recall@1": 0.895,
+      "Recall@5": 0.97
+    },
+    "fashionsiglip": {
+      "coarse_mAP@10": 0.8084590079365079,
+      "fine_mAP@10": 0.22008367458359543,
+      "fine_coverage": 0.978,
+      "graded_NDCG@10": 0.5629507545709609,
+      "Recall@1": 0.893,
+      "Recall@5": 0.981
+    },
+    "hybrid_dino_fs": {
+      "coarse_mAP@10": 0.8084590079365079,
+      "fine_mAP@10": 0.22009049121617894,
+      "fine_coverage": 0.978,
+      "graded_NDCG@10": 0.5629555759995295,
+      "Recall@1": 0.893,
+      "Recall@5": 0.981
+    }
+  },
+  "hybrid_decision": {
+    "weight_fashionsiglip": 1.0,
+    "val_gain_ndcg": 0.0,
+    "status": "PRUNED"
+  },
+  "text_to_image_test": {
+    "siglip2": {
+      "mAP@10": 0.38850008392299795,
+      "Recall@5": 0.8513119533527697,
+      "MRR@10": 0.6639490490073581,
+      "num_queries": 343
+    },
+    "fashionsiglip": {
+      "mAP@10": 0.427687136808076,
+      "Recall@5": 0.8483965014577259,
+      "MRR@10": 0.708002452681753,
+      "num_queries": 343
+    }
+  },
+  "faiss_benchmark": {
+    "IndexFlatIP_FP32": {
+      "ram_mb": 30.72,
+      "p50_ms": 1.957,
+      "p95_ms": 7.877,
+      "top10_overlap": 1.0
+    },
+    "IndexFlatIP_FP16_storage": {
+      "ram_mb": 15.36,
+      "p50_ms": 1.947,
+      "p95_ms": 7.83,
+      "top10_overlap": 0.9986
+    },
+    "IndexSQ8": {
+      "ram_mb": 7.68,
+      "p50_ms": 0.827,
+      "p95_ms": 6.807,
+      "top10_overlap": 0.9923
+    }
+  },
+  "ood_calibration": {
+    "image": {
+      "tau_hard": 0.7803,
+      "tau_soft": 0.7898,
+      "test_auroc": 0.9987,
+      "test_fpr95": 0.0,
+      "id_p50": 0.8926,
+      "ood_p50": 0.6455,
+      "proxy_note": "CIFAR-10 non-fashion test images (500 val / 500 test)"
+    },
+    "text": {
+      "tau_hard": 0.0887,
+      "tau_soft": 0.1053,
+      "test_auroc": 1.0,
+      "test_fpr95": 0.0,
+      "id_p50": 0.1324,
+      "ood_p50": 0.0225
+    },
+    "score_display": {
+      "note": "Raw SigLIP cosines are never displayed as percentages; use sigmoid calibration per modality.",
+      "img_center": 0.7705,
+      "img_scale": 12.0,
+      "txt_center": 0.077,
+      "txt_scale": 25.0
+    }
+  },
+  "pareto_winner_runtime": "pytorch_cpu"
+}
