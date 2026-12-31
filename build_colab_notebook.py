@@ -1021,7 +1021,7 @@ print(pd.DataFrame({k: v for k, v in onnx_results.items() if isinstance(v, dict)
     )
 
     # Cell 10
-    cells.append(md("## 10. Hata Analizi & `darrige.tech` 1. Sekme Statik Demo Paketi"))
+    cells.append(md("## 10. Hata Analizi ve Statik Demo Paketi"))
     cells.append(
         code(
             """
