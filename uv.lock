@@ -464,7 +464,7 @@ wheels = [
 
 [[package]]
 name = "multimodal-fashion-retrieval"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "faiss-cpu", marker = "sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'" },

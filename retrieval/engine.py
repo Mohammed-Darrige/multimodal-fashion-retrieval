@@ -54,6 +54,12 @@ class Engine:
         if len(ids) != self.size or not all(i.isdecimal() for i in ids):
             raise ValueError("Expected unique numeric gallery IDs.")
         self.ids = frozenset(ids)
+        self.colours = sorted({row["baseColour"] for row in self._records})
+        self._article_colours = {}
+        for row in self._records:
+            self._article_colours.setdefault(row["articleType"], set()).add(
+                row["baseColour"]
+            )
         self._thresholds = {}
         for modality in ("text", "image"):
             try:
@@ -113,7 +119,15 @@ class Engine:
         except (OSError, SyntaxError, ValueError, EOFError, OverflowError) as exc:
             raise ValueError("Görsel çözümlenemedi.") from exc
 
-    def text(self, query: str, k: int = 10) -> dict:
+    def _colour(self, colour: str) -> str:
+        if not colour:
+            return ""
+        for name in self.colours:
+            if name.casefold() == colour.strip().casefold():
+                return name
+        raise ValueError("Unknown catalog colour.")
+
+    def text(self, query: str, k: int = 10, colour: str = "") -> dict:
         k = self._validate_k(k)
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Boş sorgu gönderilemez.")
@@ -121,27 +135,62 @@ class Engine:
             raise ValueError("Sorgu 100 karakter sınırını aşıyor.")
 
         query = query.strip()
-        torch, model, _, tokenizer = self._load()
+        colour = self._colour(colour)
         start = perf_counter()
+        vec = self._encode_text(query)
+        encode_ms = (perf_counter() - start) * 1000
+        return {
+            "query": query,
+            **self._search(vec, k, "text", encode_ms, colour=colour),
+        }
+
+    def _encode_text(self, query: str) -> np.ndarray:
+        torch, model, _, tokenizer = self._load()
         with torch.inference_mode():
             emb = model.encode_text(tokenizer([query]))
             vec = torch.nn.functional.normalize(emb.float(), dim=-1).cpu().numpy()
-        encode_ms = (perf_counter() - start) * 1000
-        return {"query": query, **self._search(vec, k, "text", encode_ms)}
+        return vec
 
-    def image(self, raw: bytes, k: int = 10) -> dict:
+    def image(self, raw: bytes, k: int = 10, query: str = "", colour: str = "") -> dict:
         k = self._validate_k(k)
+        if len(query) > MAX_TEXT_LEN:
+            raise ValueError("Refinement exceeds 100 characters.")
+        query = query.strip()
+        # A single colour after a photo is a request for another colourway.
+        if not colour and query.casefold() in {c.casefold() for c in self.colours}:
+            colour, query = query, ""
+        colour = self._colour(colour)
         start = perf_counter()
+        vec = self._encode_image(raw)
+        modifier = self._encode_text(query) if query else None
+        # Only simple leading colour names are interpreted as preferences.
+        preferred = ""
+        if query and not colour:
+            words = query.casefold().split()
+            if not set(words).intersection({"or", "and", "not", "without"}):
+                preferred = max(
+                    (
+                        c
+                        for c in self.colours
+                        if query.casefold().startswith(c.casefold() + " ")
+                    ),
+                    key=len,
+                    default="",
+                )
+        encode_ms = (perf_counter() - start) * 1000
+        return {
+            "query": query,
+            **self._search(vec, k, "image", encode_ms, modifier, colour, preferred),
+        }
+
+    def _encode_image(self, raw: bytes) -> np.ndarray:
         with self._decode(raw) as im:
-            decode_ms = (perf_counter() - start) * 1000
             torch, model, preprocess, _ = self._load()
-            start = perf_counter()
             with torch.inference_mode():
                 tensor = preprocess(im).unsqueeze(0)
                 emb = model.encode_image(tensor)
                 vec = torch.nn.functional.normalize(emb.float(), dim=-1).cpu().numpy()
-        encode_ms = decode_ms + (perf_counter() - start) * 1000
-        return self._search(vec, k, "image", encode_ms)
+        return vec
 
     def _ood(self, score: float, modality: str) -> tuple[str, str]:
         hard, soft = self._thresholds[modality]
@@ -157,7 +206,16 @@ class Engine:
             )
         return "ok", ""
 
-    def _search(self, vec: np.ndarray, k: int, modality: str, encode_ms: float) -> dict:
+    def _search(
+        self,
+        vec: np.ndarray,
+        k: int,
+        modality: str,
+        encode_ms: float,
+        modifier: np.ndarray | None = None,
+        colour: str = "",
+        preferred: str = "",
+    ) -> dict:
         vec = np.ascontiguousarray(vec, dtype=np.float32)
         if vec.shape != (1, self._index.d) or not np.isfinite(vec).all():
             raise RuntimeError("Invalid query embedding or incompatible FAISS index.")
@@ -165,7 +223,28 @@ class Engine:
             raise RuntimeError("Model returned a zero embedding.")
 
         start = perf_counter()
-        scores, indices = self._index.search(vec, k)
+        # Thresholds were calibrated on the original, unfiltered modality only.
+        anchor = None
+        if modifier is not None or colour:
+            anchor, anchor_idx = self._index.search(vec, 1)
+            if not 0 <= anchor_idx[0, 0] < self.size:
+                raise RuntimeError("Invalid anchor index.")
+            category = self._records[anchor_idx[0, 0]]["articleType"]
+        if modifier is not None:
+            # Text cosines have much less spread than image cosines in this model.
+            vec = vec + 2.0 * modifier
+            norm = np.linalg.norm(vec)
+            if not np.isfinite(norm) or not norm:
+                raise RuntimeError("Invalid composed embedding.")
+            vec = np.ascontiguousarray(vec / norm, dtype=np.float32)
+        # On a small flat index, scan before slicing: a valid colourway
+        # may not occur in the first ten unfiltered results.
+        exclude = None
+        if modifier is not None and anchor[0, 0] >= 0.9999:
+            exclude = anchor_idx[0, 0]
+        count = max(k, MAX_K) if preferred else k
+        count = min(self.size, count + int(exclude is not None))
+        scores, indices = self._index.search(vec, self.size if colour else count)
         faiss_ms = (perf_counter() - start) * 1000
 
         if not np.isfinite(scores).all() or np.any(
@@ -173,12 +252,28 @@ class Engine:
         ):
             raise RuntimeError("FAISS returned invalid scores or gallery indices.")
 
+        if anchor is None:
+            category = self._records[indices[0, 0]]["articleType"]
         results = []
-        for rank, (idx, score) in enumerate(zip(indices[0], scores[0], strict=True), 1):
+        candidates = zip(indices[0], scores[0], strict=True)
+        if preferred:
+            # Soft preference within the shortlist, never a catalog-wide override.
+            def matches(pair):
+                row = self._records[pair[0]]
+                return row["baseColour"] == preferred and row["articleType"] == category
+
+            candidates = sorted(candidates, key=matches, reverse=True)
+        for idx, score in candidates:
+            if idx == exclude:
+                continue
             record = self._records[int(idx)]
+            if colour and (
+                record["baseColour"] != colour or record["articleType"] != category
+            ):
+                continue
             results.append(
                 {
-                    "rank": rank,
+                    "rank": len(results) + 1,
                     "id": str(record["id"]),
                     "articleType": str(record["articleType"]),
                     "baseColour": str(record["baseColour"]),
@@ -189,13 +284,20 @@ class Engine:
                 }
             )
 
-        top1 = float(scores[0, 0])
-        status, message = self._ood(top1, modality)
+            if len(results) == k:
+                break
+
+        reference = float((anchor if anchor is not None else scores)[0, 0])
+        status, message = self._ood(reference, modality)
         return {
-            "modality": modality,
+            "modality": "combined" if modifier is not None else modality,
+            "colour": colour,
+            "available_colours": sorted(self._article_colours[category]),
+            "preferred_colour": preferred,
+            "reference_cosine": round(reference, 4),
             "ood_status": status,
             "ood_message": message,
-            "top1_cosine": round(top1, 4),
+            "top1_cosine": results[0]["cosine"] if results else None,
             "latency_ms": {
                 "encode": round(encode_ms, 1),
                 "faiss": round(faiss_ms, 2),

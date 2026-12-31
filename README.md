@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Mohammed-Darrige/multimodal-fashion-retrieval/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mohammed-Darrige/multimodal-fashion-retrieval/actions/workflows/ci.yml) · [Türkçe](README.tr.md) · [Run locally](#run-locally) · [Benchmarks](#which-model-won) · [Experiment notebook](notebooks/cbir_prod_colab_t4.ipynb)
 
-Search a fashion catalog with **a photo or an English description**. Open a result and choose *Find similar* to use it as the next query. The two input modes search the same FAISS index; they are not fused into a single query.
+Search by **photo, English text, or both**. Try *Blue sneakers*, open a result, choose *Find similar*, then type *red sneakers*. Use the colour menu to require an exact catalog colour or remove the thumbnail to return to text search.
 
 ![Swatch search screen with five illustrated example queries](docs/assets/search.png)
 
@@ -83,6 +83,8 @@ flowchart LR
         G[Uploaded photo] --> H[Image encoder]
         F --> I[L2 normalization]
         H --> I
+        I -->|Both inputs| P[Weighted fusion and renormalization]
+        P --> D
     end
     I --> D
     D --> J[Ranked IDs and scores]
@@ -91,6 +93,10 @@ flowchart LR
     K --> M[FastAPI response]
     L --> M
 ```
+
+**Refining results.** For photo + text we normalize the sum of the image vector and twice the text vector. A leading English colour (e.g. *red sneakers*) promotes same-type matches within a small shortlist. A colour by itself after a photo, or the colour menu, instead filters by catalog colour and the nearest original product type **before** taking the first k. Incorrect initial types or metadata can exclude good alternatives. A strong out-of-catalog warning hides suggestions until requested. The warning uses the original query, not the uncalibrated combined score.
+
+The tables above describe single-input searches, not this heuristic. [See the separate refinement check](docs/reproduction.md#photo-refinement-check).
 
 The [engine](retrieval/engine.py) is independent of HTTP. The [service](api/app.py) loads weights lazily, bounds CPU work to one inference at a time per process, and serves only indexed product images. The [interface](web/) uses native HTML, CSS and JavaScript.
 
@@ -101,6 +107,7 @@ The [engine](retrieval/engine.py) is independent of HTTP. The [service](api/app.
 ```sh
 curl http://localhost:8000/api/search/text -H 'Content-Type: application/json' -d '{"query":"blue sneakers","top_k":3}'
 curl http://localhost:8000/api/search/image -F file=@examples/catalog/red-tee.png -F top_k=3
+curl http://localhost:8000/api/search/image -F file=@examples/catalog/blue-shoe.png -F 'query=red sneakers' -F colour=Red
 ```
 
 `top_k` accepts 1–20. Text is limited to 100 characters. Uploads accept JPEG, PNG and WebP up to 5 MiB and 25 MP. This is a local demo, not an authenticated public endpoint. Use a reverse proxy with request limits before exposing it to a network.

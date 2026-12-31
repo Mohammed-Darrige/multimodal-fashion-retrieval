@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class TextQuery(BaseModel):
     query: str = Field(min_length=1, max_length=MAX_TEXT_LEN)
     top_k: int = Field(10, ge=1, le=MAX_K)
+    colour: str = Field("", max_length=32)
 
 
 def catalog_path() -> Path:
@@ -33,7 +34,7 @@ def catalog_path() -> Path:
 
 
 def create_app(folder: Path) -> FastAPI:
-    app = FastAPI(title="Swatch · Fashion retrieval", version="0.1.0")
+    app = FastAPI(title="Swatch · Fashion retrieval", version="0.2.0")
     gallery = folder / "gallery_webp"
     engine = Engine(folder) if gallery.is_dir() else None
     app.state.engine = engine
@@ -82,12 +83,12 @@ def create_app(folder: Path) -> FastAPI:
         recent.append(now)
         return engine
 
-    def run(operation, query, k):
+    def run(operation, *args):
         # Acquire and release in the same worker, even on client disconnect.
         if not slot.acquire(timeout=3):
             raise HTTPException(503, "Search is busy. Try again.")
         try:
-            return operation(query, k)
+            return operation(*args)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         finally:
@@ -95,18 +96,20 @@ def create_app(folder: Path) -> FastAPI:
 
     @app.post("/api/search/text")
     def text(payload: TextQuery, service: Engine = Depends(available)):
-        return run(service.text, payload.query, payload.top_k)
+        return run(service.text, payload.query, payload.top_k, payload.colour)
 
     @app.post("/api/search/image")
     def image(
         file: UploadFile = File(),
         top_k: int = Form(10, ge=1, le=MAX_K),
+        query: str = Form("", max_length=MAX_TEXT_LEN),
+        colour: str = Form("", max_length=32),
         service: Engine = Depends(available),
     ):
         raw = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(raw) > MAX_UPLOAD_BYTES:
             raise HTTPException(413, "Maximum image size is 5 MiB.")
-        return run(service.image, raw, top_k)
+        return run(service.image, raw, top_k, query, colour)
 
     return app
 

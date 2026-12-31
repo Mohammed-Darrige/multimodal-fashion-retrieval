@@ -41,6 +41,19 @@ The index must align with the metadata **row order**. A size check cannot detect
 | CPU | The notebook collects 50 validation images for comparison; PyTorch timing uses 5 warm-up and 25 timed single-image calls. No concurrency, HTTP or cold-start guarantee. |
 | Warnings | Separate image/text cutoffs on maximum similarity. Image negatives: CIFAR-10, 500 validation and 500 test. Text negatives: 50 validation and 50 test hand-written unrelated phrases. Text calibration splits the same template pool used for retrieval evaluation, not an independent user study. |
 
+## Photo refinement check
+
+With the original research archive (including held-out photos) and a running server, run `uv run python scripts/check_refinements.py`. The script waits for the local rate limit when necessary. It writes a local-only contact sheet to `artifacts/refinement-check.jpg`. Use `--baseline URL` to run the single-input controls on an older server.
+
+We took the notebook's 12 demo photos outside the index, manually chose a different colour for each, and compared the first result against the requested colour and original article type. The comparison used the v0.1 single-input API and the v0.2 refinement API on the same 10,000 records.
+
+| Top-1 agreement | Photo alone | Text alone | Photo + text | Photo + text + explicit filter |
+|---|---:|---:|---:|---:|
+| Article type | 12/12 | 10/12 | 12/12 | 12/12 |
+| Article type and requested colour | 0/12 | 9/12 | 12/12 | 12/12 |
+
+The photo alone cannot know the new colour. Text alone is the more meaningful control. The combined mode includes a colour preference based on metadata, so the difference cannot be attributed to embedding fusion alone. The explicit filter added no top-1 wins here. On visual review the silver watch matched both labels but replaced a digital face with an analog one. These 12 hand-picked tasks do not measure general accuracy or style preservation.
+
 ### Limits
 
 Catalog labels are proxies, not human judgments of style or identity. Gender is a dataset field, not a predicted personal attribute. A same-color product of the wrong style can score well. The easy out-of-domain negatives cannot establish reliable rejection of near misses. Exact scores can change with model revisions, Colab dependencies, data availability and hardware. The application lockfile does not freeze the historical Colab runtime or upstream weights. No new training or evaluation on the illustration set is claimed.
