@@ -1,0 +1,77 @@
+{
+  "winner_runtime": "pytorch_cpu",
+  "runtime_benchmarks": {
+    "pytorch_cpu": {
+      "p50_ms": 431.2,
+      "p95_ms": 570.5,
+      "min_cos_vs_pt": 1.0,
+      "mean_cos_vs_pt": 1.0,
+      "size_mb": null
+    },
+    "onnx_fp32_t1": {
+      "p50_ms": 407.7,
+      "p95_ms": 748.1,
+      "min_cos_vs_pt": 1.0,
+      "mean_cos_vs_pt": 1.0,
+      "size_mb": 371.7
+    },
+    "onnx_fp32_t2": {
+      "p50_ms": 656.3,
+      "p95_ms": 1377.7,
+      "min_cos_vs_pt": 1.0,
+      "mean_cos_vs_pt": 1.0,
+      "size_mb": 371.7
+    },
+    "onnx_fp32_t4": {
+      "p50_ms": 539.9,
+      "p95_ms": 1253.9,
+      "min_cos_vs_pt": 1.0,
+      "mean_cos_vs_pt": 1.0,
+      "size_mb": 371.7
+    },
+    "onnx_int8_t2": {
+      "p50_ms": 266.7,
+      "p95_ms": 496.6,
+      "min_cos_vs_pt": 0.947634,
+      "mean_cos_vs_pt": 0.980477,
+      "size_mb": 94.1
+    }
+  },
+  "models_pareto": [
+    {
+      "model": "ResNet-18",
+      "params_m": 11.7,
+      "dim": 512,
+      "graded_NDCG@10": 0.4549030803490024,
+      "fine_mAP@10": 0.13651746894129915
+    },
+    {
+      "model": "DINOv2 ViT-S/14",
+      "params_m": 22.1,
+      "dim": 384,
+      "graded_NDCG@10": 0.4850224116860081,
+      "fine_mAP@10": 0.13843948963361757
+    },
+    {
+      "model": "SigLIP-2 Base",
+      "params_m": 86.0,
+      "dim": 768,
+      "graded_NDCG@10": 0.5497260444358005,
+      "fine_mAP@10": 0.19885443217656676
+    },
+    {
+      "model": "Marqo-FashionSigLIP",
+      "params_m": 86.0,
+      "dim": 768,
+      "graded_NDCG@10": 0.5629507545709609,
+      "fine_mAP@10": 0.22008367458359543
+    },
+    {
+      "model": "Hybrid (DINO+FS, PRUNED)",
+      "params_m": 108.1,
+      "dim": 1152,
+      "graded_NDCG@10": 0.5629555759995295,
+      "fine_mAP@10": 0.22009049121617894
+    }
+  ]
+}

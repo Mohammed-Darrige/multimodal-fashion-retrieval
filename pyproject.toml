@@ -17,7 +17,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.28,<1", "ruff>=0.11"]
-charts = ["matplotlib>=3.9"]
+research = ["nbformat>=5"]
 
 [tool.uv]
 package = false

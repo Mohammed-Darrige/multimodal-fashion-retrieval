@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 350" role="img" aria-labelledby="title">
+<title id="title">Image retrieval by model. Higher scores are better.</title>
+<rect width="1080" height="350" fill="#faf8f0"/>
+<g fill="#22251d" font-family="Arial, sans-serif" font-size="19">
+<text x="40" y="46" font-family="Georgia,serif" font-size="30">Image retrieval</text>
+<text x="1040" y="44" text-anchor="end">1,000 test queries · 10,000 gallery items</text>
+<path stroke="#b1ae9f" d="M40 66H1040"/>
+<text x="265" y="108" font-weight="bold">Graded nDCG@10</text>
+<text x="40" y="156">ResNet-18</text>
+<rect x="265" y="141" width="270" height="18" fill="#e7e4d8"/>
+<rect x="265" y="141" width="122.82" height="18" fill="#315a4b"/>
+<text x="550" y="156">0.4549</text>
+<text x="40" y="206">DINOv2 ViT-S/14</text>
+<rect x="265" y="191" width="270" height="18" fill="#e7e4d8"/>
+<rect x="265" y="191" width="130.96" height="18" fill="#315a4b"/>
+<text x="550" y="206">0.4850</text>
+<text x="40" y="256">SigLIP 2</text>
+<rect x="265" y="241" width="270" height="18" fill="#e7e4d8"/>
+<rect x="265" y="241" width="148.43" height="18" fill="#315a4b"/>
+<text x="550" y="256">0.5497</text>
+<text x="40" y="306">FashionSigLIP</text>
+<rect x="265" y="291" width="270" height="18" fill="#e7e4d8"/>
+<rect x="265" y="291" width="152.00" height="18" fill="#bb3420"/>
+<text x="550" y="306">0.5630</text>
+<text x="680" y="108" font-weight="bold">Fine mAP@10</text>
+<rect x="680" y="141" width="270" height="18" fill="#e7e4d8"/>
+<rect x="680" y="141" width="36.86" height="18" fill="#315a4b"/>
+<text x="965" y="156">0.1365</text>
+<rect x="680" y="191" width="270" height="18" fill="#e7e4d8"/>
+<rect x="680" y="191" width="37.38" height="18" fill="#315a4b"/>
+<text x="965" y="206">0.1384</text>
+<rect x="680" y="241" width="270" height="18" fill="#e7e4d8"/>
+<rect x="680" y="241" width="53.69" height="18" fill="#315a4b"/>
+<text x="965" y="256">0.1989</text>
+<rect x="680" y="291" width="270" height="18" fill="#e7e4d8"/>
+<rect x="680" y="291" width="59.42" height="18" fill="#bb3420"/>
+<text x="965" y="306">0.2201</text>
+</g></svg>
