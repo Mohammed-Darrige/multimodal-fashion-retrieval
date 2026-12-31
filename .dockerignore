@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!api/
+!api/*.py
+!retrieval/
+!retrieval/*.py
+!scripts/
+!scripts/build_demo.py
+!web/
+!web/**
+!examples/
+!examples/catalog/
+!examples/catalog/*.png
+**/__pycache__/
