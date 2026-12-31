@@ -61,7 +61,7 @@ def test_shell(client):
 def test_real_index_and_route(client, monkeypatch):
     engine = client.app.state.engine
 
-    def fake_text(query, k):
+    def fake_text(query, k, colour):
         return engine._search(np.array([[0.0, 1.0]]), engine._validate_k(k), "text", 0)
 
     monkeypatch.setattr(engine, "text", fake_text)
